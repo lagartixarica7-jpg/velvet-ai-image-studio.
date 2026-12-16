@@ -224,7 +224,9 @@ async function generateWithStableHorde(prompt, aspect, signal) {
 
   let checks = 0;
   const startedAt = Date.now();
-  while (checks < 180) {
+  // Free community queues can exceed the provider's initial estimate.
+  // Keep checking for up to 60 minutes instead of timing out after 15.
+  while (checks < 720) {
     await delay(5000, signal);
     checks += 1;
     const checkResponse = await fetch(`${HORDE_BASE}/generate/check/${encodeURIComponent(submission.id)}`, { headers, signal });
@@ -242,7 +244,7 @@ async function generateWithStableHorde(prompt, aspect, signal) {
       return { blob: await imageValueToBlob(generation.img), model: generation.model || 'Stable Horde' };
     }
   }
-  throw new Error('The free generation queue is taking too long. Your browser stopped waiting; please try again later.');
+  throw new Error('The free generation queue has taken longer than 60 minutes. Velvet stopped checking, but the provider may still finish the queued job. Please try again later.');
 }
 
 async function imageValueToBlob(imageValue) {

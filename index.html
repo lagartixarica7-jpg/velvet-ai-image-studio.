@@ -78,8 +78,12 @@
                 </div>
               </div>
               <div class="panel option-panel model-panel">
-                <div class="option-title">GENERATION SERVICE</div>
-                <div class="model-choice"><span class="model-orb">✳</span><span><strong>Stable Horde</strong><small>Free community-powered AI</small></span><span class="free-tag">FREE</span></div>
+                <div class="option-title">GENERATION ENGINE</div>
+                <div class="engine-toggle" role="group" aria-label="Generation engine">
+                  <button class="engine-option selected" data-engine="cloud" type="button">☁ Free cloud</button>
+                  <button class="engine-option" data-engine="pc" type="button">▣ My PC</button>
+                </div>
+                <div class="engine-note" id="engine-note">Free community generation · queue times may vary.</div>
               </div>
             </div>
             <div class="notice-line"><span>ⓘ</span> Free community generation can have a waiting queue. Generation requires an internet connection.</div>
@@ -113,10 +117,20 @@
       <section class="view" id="view-settings">
         <div class="page-heading"><div><div class="eyebrow">YOUR DATA, YOUR CONTROL</div><h1>Settings & <em>backup.</em></h1><p>Manage local storage and take your library with you.</p></div></div>
         <div class="settings-grid">
+          <div class="panel settings-panel pc-engine-settings">
+            <div class="settings-icon">▣</div><h2>Connect your PC engine</h2>
+            <p>Use your PC's local ComfyUI installation to generate images. Open this Velvet page on your phone using the LAN address printed by the PC bridge. Your phone keeps the gallery; your PC only processes the request temporarily.</p>
+            <div class="pc-status-row"><span class="status-indicator" id="pc-status-indicator"></span><strong id="pc-engine-status">Checking for the PC engine…</strong></div>
+            <label class="field-label" for="pc-pairing-token">Pairing code from the PC terminal</label>
+            <input class="settings-input" id="pc-pairing-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the pairing code shown on your PC" />
+            <div class="pc-connect-actions"><button class="button button-primary" id="save-pc-token">Save on this phone</button><button class="button button-ghost" id="test-pc-connection">Test connection</button></div>
+            <div class="storage-footnote" id="pc-engine-help">The pairing code is stored only in this phone's browser. Never share it. Keep the PC bridge terminal open while generating.</div>
+            <div class="engine-mode-settings"><button class="button button-ghost" id="settings-use-pc">Use my PC</button><button class="button button-ghost" id="settings-use-cloud">Use free cloud</button></div>
+          </div>
           <div class="panel settings-panel"><div class="settings-icon">▤</div><h2>Device storage</h2><p>Images and prompts are stored in this browser's IndexedDB database. They are not synchronized with other devices.</p><div class="storage-meter"><div class="storage-meter-fill" id="storage-meter-fill"></div></div><div class="storage-labels"><strong id="storage-used">Calculating…</strong><span id="storage-quota"></span></div><div class="storage-footnote" id="storage-persistence">Checking browser storage protection…</div><button class="button button-ghost full-button" id="refresh-storage">Refresh storage info</button></div>
           <div class="panel settings-panel"><div class="settings-icon">⇧</div><h2>Backup your library</h2><p>Export saved images and prompts into one backup file. Keep it somewhere safe so you can restore it later.</p><div class="backup-actions"><button class="button button-primary full-button" id="export-backup">Export library backup</button><button class="button button-ghost full-button" id="import-backup-button">Import a backup</button></div><div class="storage-footnote">Backups contain your image files and exact prompts. Store them somewhere private.</div></div>
           <div class="panel settings-panel danger-panel"><div class="settings-icon">⌫</div><h2>Delete local library</h2><p>Permanently remove every image and prompt saved by this app in this browser.</p><button class="button button-danger full-button" id="settings-delete-all">Delete all saved content</button><div class="storage-footnote">This cannot be undone unless you have exported a backup.</div></div>
-          <div class="panel settings-panel"><div class="settings-icon">◈</div><h2>Privacy & generation</h2><p>Your gallery is local. When you request an image, its prompt is sent to Stable Horde, a free community-powered generation service. The image is then saved back into this device's library.</p><div class="privacy-bullets"><span><i></i> No app account required</span><span><i></i> No payment details requested</span><span><i></i> No app-owned remote gallery</span></div><div class="storage-footnote">The generation provider is a separate service and has its own availability and privacy practices.</div></div>
+          <div class="panel settings-panel"><div class="settings-icon">◈</div><h2>Privacy & generation</h2><p>With PC mode, the prompt is processed by your local PC engine and the image is returned directly to this phone. The local bridge does not keep a prompt history. Cloud mode sends the prompt to Stable Horde for generation.</p><div class="privacy-bullets"><span><i></i> Phone-only saved gallery and prompt history</span><span><i></i> PC bridge has no prompt or image library</span><span><i></i> No paid API or payment details</span></div><div class="storage-footnote">The generation provider is a separate service and has its own availability and privacy practices.</div></div>
         </div>
       </section>
 

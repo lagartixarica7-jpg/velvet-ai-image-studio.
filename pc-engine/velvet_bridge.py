@@ -117,23 +117,25 @@ def make_workflow(prompt_text: str, width: int, height: int, checkpoint: str):
 
 
 def remove_comfy_temp_image(image_info: dict):
-    if COMFY_TEMP is None:
-        return
+    if COMFY_TEMP is None or not COMFY_TEMP.is_dir():
+        return False
     filename = str(image_info.get("filename", ""))
     subfolder = str(image_info.get("subfolder", ""))
     if not filename or PurePosixPath(filename).name != filename:
-        return
+        return False
     if ".." in PurePosixPath(subfolder).parts:
-        return
+        return False
     try:
         temp_root = COMFY_TEMP.resolve()
         candidate = (temp_root / subfolder / filename).resolve()
-        if candidate != temp_root and temp_root in candidate.parents and candidate.is_file():
+        if candidate == temp_root or temp_root not in candidate.parents:
+            return False
+        if candidate.is_file():
             candidate.unlink()
+        return not candidate.exists()
     except Exception:
         # Never include paths or prompt data in logs or client errors.
-        pass
-
+        return False
 
 def clear_comfy_history(prompt_id: str):
     try:
@@ -143,6 +145,8 @@ def clear_comfy_history(prompt_id: str):
 
 
 def generate_image(prompt_text: str, width: int, height: int) -> bytes:
+    if COMFY_TEMP is None or not COMFY_TEMP.is_dir():
+        raise RuntimeError("ComfyUI temp directory must be configured before private generation.")
     prompt_id = None
     image_info = None
     workflow = None
@@ -171,8 +175,11 @@ def generate_image(prompt_text: str, width: int, height: int) -> bytes:
                 request = urllib.request.Request(COMFY_URL + "/view?" + query, headers={"Accept": "image/png"})
                 with urllib.request.urlopen(request, timeout=60) as response:
                     image_bytes = response.read()
-                if not image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+                if not image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
                     raise RuntimeError("The local image engine returned an invalid image.")
+                if not remove_comfy_temp_image(image_info):
+                    raise RuntimeError("ComfyUI's temporary preview could not be removed.")
+                image_info = None
                 return image_bytes
             status = entry.get("status", {})
             if status.get("status_str") == "error" or status.get("completed") is True and not outputs:
@@ -322,7 +329,7 @@ class Handler(BaseHTTPRequestHandler):
             pass
         except Exception as error:
             # Return a generic response. Never forward exception details which might include prompt data.
-            self.send_json(500, {"error": "Local generation failed. Check that ComfyUI is running, a checkpoint is installed, and its console has no engine errors."})
+            self.send_json(500, {"error": "Local generation failed. Check that ComfyUI is running, a checkpoint is installed, and the ComfyUI temp-folder path is correct."})
 
 
 def main():

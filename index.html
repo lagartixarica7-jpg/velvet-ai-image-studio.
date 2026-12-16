@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#17101f" />
+  <meta name="description" content="A personal AI image studio with a private, device-local image library." />
+  <title>Velvet — AI Image Studio</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#create" aria-label="Velvet home">
+        <span class="brand-mark">✳</span>
+        <span><strong>velvet</strong><small>AI IMAGE STUDIO</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="create"><span class="nav-icon">✧</span> Create</button>
+        <button class="nav-item" data-view="gallery"><span class="nav-icon">▦</span> My gallery <span class="nav-count" id="gallery-count">0</span></button>
+        <button class="nav-item" data-view="prompts"><span class="nav-icon">⌁</span> Prompt history</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="privacy-card">
+        <span class="privacy-icon">◈</span>
+        <strong>Your library stays yours</strong>
+        <p>Images and prompts are saved in this browser on this device.</p>
+        <span class="privacy-status"><i></i> Local library enabled</span>
+      </div>
+      <button class="nav-item settings-link" data-view="settings"><span class="nav-icon">⚙</span> Settings & backup</button>
+      <div class="sidebar-foot">VELVET STUDIO <span>v0.1.0</span></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumb"><span>Studio</span><b>/</b><strong id="breadcrumb-current">Create</strong></div>
+        <div class="topbar-right">
+          <span class="local-pill"><i></i> Device-only library</span>
+          <button class="avatar" aria-label="Local profile">V</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-create">
+        <div class="hero-heading">
+          <div>
+            <div class="eyebrow">YOUR IMAGINATION, YOUR CANVAS</div>
+            <h1>Make something <em>beautiful.</em></h1>
+            <p>Turn a thought into an image. Your creations are saved privately on this device.</p>
+          </div>
+          <div class="hero-sparkle" aria-hidden="true">✳</div>
+        </div>
+
+        <div class="create-layout">
+          <div class="create-column">
+            <div class="panel prompt-panel">
+              <div class="panel-topline"><span class="step-number">01</span><span>DESCRIBE YOUR IMAGE</span><span class="panel-hint">Be as imaginative as you like</span></div>
+              <label class="sr-only" for="prompt-input">Image prompt</label>
+              <textarea id="prompt-input" maxlength="4000" placeholder="A dreamy moonlit garden, glowing lavender flowers, a tiny glass greenhouse, cinematic lighting, fine details..."></textarea>
+              <div class="prompt-bottom"><span id="prompt-count">0 / 4000</span><button class="text-button" id="clear-prompt">Clear prompt</button></div>
+              <div class="prompt-tools">
+                <div class="tool-note"><span class="wand-icon">✧</span><span>Write a clear description with subject, setting, mood and style.</span></div>
+                <div class="prompt-actions"><button class="button button-ghost" id="surprise-prompt">Surprise me</button><button class="button button-primary" id="generate-button"><span>✧</span> Generate image</button></div>
+              </div>
+              <div class="generation-status hidden" id="generation-status" role="status" aria-live="polite"><span class="spinner"></span><div><strong id="generation-status-title">Preparing your image…</strong><small id="generation-status-text">Connecting to the free community generation network.</small></div><button class="text-button cancel-button" id="cancel-generation">Cancel</button></div>
+            </div>
+
+            <div class="options-row">
+              <div class="panel option-panel">
+                <div class="option-title">ASPECT RATIO</div>
+                <div class="ratio-options" role="group" aria-label="Aspect ratio">
+                  <button class="ratio-option selected" data-width="512" data-height="512"><span class="ratio-square"></span><small>Square</small></button>
+                  <button class="ratio-option" data-width="640" data-height="384"><span class="ratio-landscape"></span><small>Landscape</small></button>
+                  <button class="ratio-option" data-width="384" data-height="640"><span class="ratio-portrait"></span><small>Portrait</small></button>
+                </div>
+              </div>
+              <div class="panel option-panel model-panel">
+                <div class="option-title">GENERATION SERVICE</div>
+                <div class="model-choice"><span class="model-orb">✳</span><span><strong>Stable Horde</strong><small>Free community-powered AI</small></span><span class="free-tag">FREE</span></div>
+              </div>
+            </div>
+            <div class="notice-line"><span>ⓘ</span> Free community generation can have a waiting queue. Generation requires an internet connection.</div>
+          </div>
+
+          <aside class="preview-column">
+            <div class="preview-card" id="preview-card">
+              <div class="preview-head"><span>YOUR CANVAS</span><span class="preview-dot"></span></div>
+              <div class="preview-empty" id="preview-empty"><div class="empty-art"><span>✧</span><i></i><b></b></div><strong>Your next creation starts here</strong><p>Describe an idea and press Generate image.</p></div>
+              <div class="preview-result hidden" id="preview-result"><img id="preview-image" alt="Your newly generated image"/><div class="preview-result-meta"><span><i></i> SAVED TO THIS DEVICE</span><button class="text-button" id="open-preview">View details ↗</button></div></div>
+            </div>
+            <div class="mini-privacy"><span>◈</span><div><strong>Private by design</strong><p>Your library isn't uploaded to a gallery server. The prompt is sent to the image provider only to generate your image.</p></div></div>
+          </aside>
+        </div>
+
+        <div class="recent-section"><div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Recently created</h2></div><button class="text-button" data-view="gallery">View all images ↗</button></div><div class="recent-grid" id="recent-grid"><div class="empty-inline">Your saved creations will appear here.</div></div></div>
+      </section>
+
+      <section class="view" id="view-gallery">
+        <div class="page-heading"><div><div class="eyebrow">YOUR PERSONAL COLLECTION</div><h1>My <em>gallery.</em></h1><p>Every image and its original prompt, kept in this browser on this device.</p></div><div class="heading-actions"><button class="button button-ghost" id="import-image-button">＋ Add image</button><button class="button button-danger-ghost" id="delete-all-button">Delete all</button></div></div>
+        <div class="library-toolbar"><label class="search-box"><span>⌕</span><input id="gallery-search" type="search" placeholder="Search prompts..." /></label><span class="results-count" id="gallery-results-count">0 images</span></div>
+        <div class="gallery-grid" id="gallery-grid"><div class="empty-library"><div>▧</div><strong>Your gallery is waiting</strong><p>Generate an image or add one from your device. It will be stored locally with its prompt.</p><button class="button button-primary" data-view="create">Create your first image</button></div></div>
+      </section>
+
+      <section class="view" id="view-prompts">
+        <div class="page-heading"><div><div class="eyebrow">WORDS BEHIND THE ART</div><h1>Prompt <em>history.</em></h1><p>Every saved image keeps the exact prompt that created it.</p></div></div>
+        <label class="search-box prompt-search"><span>⌕</span><input id="prompt-search" type="search" placeholder="Search your prompt history..." /></label>
+        <div class="prompt-history-list" id="prompt-history-list"><div class="empty-library"><div>⌁</div><strong>No prompts yet</strong><p>Once you save images, their prompts will appear here.</p></div></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-heading"><div><div class="eyebrow">YOUR DATA, YOUR CONTROL</div><h1>Settings & <em>backup.</em></h1><p>Manage local storage and take your library with you.</p></div></div>
+        <div class="settings-grid">
+          <div class="panel settings-panel"><div class="settings-icon">▤</div><h2>Device storage</h2><p>Images and prompts are stored in this browser's IndexedDB database. They are not synchronized with other devices.</p><div class="storage-meter"><div class="storage-meter-fill" id="storage-meter-fill"></div></div><div class="storage-labels"><strong id="storage-used">Calculating…</strong><span id="storage-quota"></span></div><div class="storage-footnote" id="storage-persistence">Checking browser storage protection…</div><button class="button button-ghost full-button" id="refresh-storage">Refresh storage info</button></div>
+          <div class="panel settings-panel"><div class="settings-icon">⇧</div><h2>Backup your library</h2><p>Export saved images and prompts into one backup file. Keep it somewhere safe so you can restore it later.</p><div class="backup-actions"><button class="button button-primary full-button" id="export-backup">Export library backup</button><button class="button button-ghost full-button" id="import-backup-button">Import a backup</button></div><div class="storage-footnote">Backups contain your image files and exact prompts. Store them somewhere private.</div></div>
+          <div class="panel settings-panel danger-panel"><div class="settings-icon">⌫</div><h2>Delete local library</h2><p>Permanently remove every image and prompt saved by this app in this browser.</p><button class="button button-danger full-button" id="settings-delete-all">Delete all saved content</button><div class="storage-footnote">This cannot be undone unless you have exported a backup.</div></div>
+          <div class="panel settings-panel"><div class="settings-icon">◈</div><h2>Privacy & generation</h2><p>Your gallery is local. When you request an image, its prompt is sent to Stable Horde, a free community-powered generation service. The image is then saved back into this device's library.</p><div class="privacy-bullets"><span><i></i> No app account required</span><span><i></i> No payment details requested</span><span><i></i> No app-owned remote gallery</span></div><div class="storage-footnote">The generation provider is a separate service and has its own availability and privacy practices.</div></div>
+        </div>
+      </section>
+
+      <footer class="app-footer"><span>VELVET STUDIO</span><span>Made for your imagination · Saved on your device</span></footer>
+    </main>
+  </div>
+
+  <input type="file" id="image-file-input" accept="image/*" hidden />
+  <input type="file" id="backup-file-input" accept="application/json,.json" hidden />
+
+  <dialog class="detail-dialog" id="detail-dialog"><button class="dialog-close" id="close-detail" aria-label="Close">×</button><div class="detail-content" id="detail-content"></div></dialog>
+  <dialog class="import-dialog" id="import-dialog"><form method="dialog" id="import-form"><button class="dialog-close" aria-label="Close">×</button><div class="eyebrow">ADD TO YOUR LIBRARY</div><h2>Save an image</h2><p class="dialog-subtitle">Choose an image from your device and attach its original prompt. The file stays on this device.</p><div class="import-preview" id="import-preview"><span>Image preview</span></div><label class="field-label" for="import-prompt">Prompt (optional)</label><textarea id="import-prompt" rows="4" maxlength="4000" placeholder="Enter the prompt used for this image, or leave it blank..."></textarea><div class="dialog-actions"><button type="button" class="button button-ghost" id="cancel-import">Cancel</button><button type="submit" class="button button-primary">Save to gallery</button></div></form></dialog>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

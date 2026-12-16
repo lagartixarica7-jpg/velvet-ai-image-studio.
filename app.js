@@ -6,6 +6,8 @@ const STORE_NAME = 'images';
 const HORDE_BASE = 'https://stablehorde.net/api/v2';
 const ANONYMOUS_HORDE_KEY = '0000000000';
 const MAX_BACKUP_BYTES = 350 * 1024 * 1024;
+const PC_TOKEN_KEY = 'velvet-pc-pairing-token';
+const GENERATION_MODE_KEY = 'velvet-generation-mode';
 
 let dbPromise;
 let currentAspect = { width: 512, height: 512 };
@@ -15,6 +17,8 @@ let generationController = null;
 let renderedObjectUrls = new Map();
 let detailObjectUrl = null;
 let currentRecords = [];
+let generationMode = localStorage.getItem(GENERATION_MODE_KEY) || 'cloud';
+let pcBridgeAvailable = false;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -266,6 +270,149 @@ async function imageValueToBlob(imageValue) {
   return new Blob([bytes], { type: mimeType });
 }
 
+async function refreshPcEngineStatus() {
+  const indicator = $('#pc-status-indicator');
+  const statusText = $('#pc-engine-status');
+  try {
+    const response = await fetch('/api/status', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Not a Velvet PC bridge.');
+    const status = await response.json();
+    pcBridgeAvailable = status.engine === 'ComfyUI';
+    if (!localStorage.getItem(GENERATION_MODE_KEY) && pcBridgeAvailable) {
+      generationMode = 'pc';
+      localStorage.setItem(GENERATION_MODE_KEY, 'pc');
+    }
+    if (indicator) {
+      indicator.classList.toggle('online', pcBridgeAvailable && status.online);
+      indicator.classList.toggle('checking', pcBridgeAvailable && !status.online);
+    }
+    if (statusText) {
+      statusText.textContent = !pcBridgeAvailable
+        ? 'PC engine not detected on this address'
+        : status.online
+          ? 'PC bridge found · ComfyUI is online'
+          : 'PC bridge found · ComfyUI is not running yet';
+    }
+    if ($('#pc-engine-help') && pcBridgeAvailable) {
+      $('#pc-engine-help').textContent = status.online
+        ? 'This page is being served by your PC bridge. Pair this phone using the code printed in the PC terminal. The code is saved only in this phone browser.'
+        : 'The PC bridge is reachable, but ComfyUI is offline. Start ComfyUI on the PC, then test the connection again.';
+    }
+    updateEngineControls();
+    return status;
+  } catch {
+    pcBridgeAvailable = false;
+    if (indicator) {
+      indicator.classList.remove('online', 'checking');
+    }
+    if (statusText) statusText.textContent = 'PC engine not detected · open the LAN address printed by the PC bridge';
+    if ($('#pc-engine-help')) {
+      $('#pc-engine-help').textContent = 'To use PC mode, start the Velvet bridge on your PC and open its http://LAN-IP:8765 address on your phone while both devices are on the same Wi-Fi.';
+    }
+    updateEngineControls();
+    return null;
+  }
+}
+
+function updateEngineControls() {
+  $('[data-engine]').forEach(button => button.classList.toggle('selected', button.dataset.engine === generationMode));
+  const note = $('#engine-note');
+  if (!note) return;
+  if (generationMode === 'pc') {
+    note.textContent = pcBridgeAvailable
+      ? 'Local PC mode · the prompt is processed on your PC and the image is saved on this phone.'
+      : 'PC mode needs the phone to open Velvet from the PC bridge LAN address.';
+  } else {
+    note.textContent = 'Free community cloud generation · queue times and availability may vary.';
+  }
+}
+
+function setGenerationMode(mode) {
+  generationMode = mode === 'pc' ? 'pc' : 'cloud';
+  localStorage.setItem(GENERATION_MODE_KEY, generationMode);
+  updateEngineControls();
+  showToast(generationMode === 'pc' ? 'PC generation selected.' : 'Free cloud generation selected.');
+}
+
+async function savePcPairingToken() {
+  const token = $('#pc-pairing-token').value.trim();
+  if (!token) {
+    showToast('Paste the pairing code displayed in the PC engine terminal.', 'error');
+    return;
+  }
+  localStorage.setItem(PC_TOKEN_KEY, token);
+  showToast('Pairing code saved in this phone browser only.');
+  await testPcConnection();
+}
+
+async function testPcConnection() {
+  const token = localStorage.getItem(PC_TOKEN_KEY) || $('#pc-pairing-token').value.trim();
+  if (!pcBridgeAvailable) {
+    await refreshPcEngineStatus();
+    if (!pcBridgeAvailable) {
+      showToast('This page is not connected to the PC bridge. Open the LAN address printed on your PC.', 'error');
+      return;
+    }
+  }
+  if (!token) {
+    showToast('Enter the pairing code from the PC terminal first.', 'error');
+    return;
+  }
+  const button = $('#test-pc-connection');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Testing…';
+  }
+  try {
+    const response = await fetch('/api/test', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Could not connect to the PC engine.');
+    showToast(result.message || 'Phone paired with the PC engine.');
+    if ($('#pc-status-indicator')) $('#pc-status-indicator').classList.add('online');
+    if ($('#pc-engine-status')) $('#pc-engine-status').textContent = 'Phone paired · PC engine ready';
+    setGenerationMode('pc');
+  } catch (error) {
+    showToast(error.message || 'PC connection test failed.', 'error');
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Test connection';
+    }
+  }
+}
+
+async function generateWithPc(prompt, aspect, signal) {
+  const token = localStorage.getItem(PC_TOKEN_KEY);
+  if (!pcBridgeAvailable) {
+    await refreshPcEngineStatus();
+    if (!pcBridgeAvailable) throw new Error('Open Velvet on your phone using the LAN address printed by the PC bridge.');
+  }
+  if (!token) throw new Error('Pair this phone first in Settings → Connect your PC engine.');
+  setGenerationStatus('Generating on your PC…', 'Your prompt is being processed by the local image engine. The PC bridge does not save a prompt history.');
+  const response = await fetch('/api/generate', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'image/png'
+    },
+    body: JSON.stringify({ prompt, width: aspect.width, height: aspect.height }),
+    cache: 'no-store',
+    signal
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || `PC generation failed (${response.status}).`);
+  }
+  const blob = await response.blob();
+  if (!blob.type.startsWith('image/')) throw new Error('The PC engine returned an invalid image.');
+  return { blob, model: 'Your PC · ComfyUI' };
+}
+
 async function handleGenerate() {
   const prompt = $('#prompt-input').value;
   if (!prompt.trim()) {
@@ -279,9 +426,11 @@ async function handleGenerate() {
   const button = $('#generate-button');
   button.disabled = true;
   $('#cancel-generation').classList.remove('hidden');
-  setGenerationStatus('Preparing your image…', 'Connecting to the free community generation network.');
+  setGenerationStatus('Preparing your image…', generationMode === 'pc' ? 'Connecting to your PC over the local network.' : 'Connecting to the free community generation network.');
   try {
-    const result = await generateWithStableHorde(prompt, currentAspect, thisController.signal);
+    const result = generationMode === 'pc'
+      ? await generateWithPc(prompt, currentAspect, thisController.signal)
+      : await generateWithStableHorde(prompt, currentAspect, thisController.signal);
     if (thisController.signal.aborted) return;
     if (!result.blob.type.startsWith('image/')) throw new Error('The generation service did not return a valid image file.');
     const record = {
@@ -292,8 +441,8 @@ async function handleGenerate() {
       mimeType: result.blob.type || 'image/png',
       width: currentAspect.width,
       height: currentAspect.height,
-      model: result.model || 'Stable Horde',
-      source: 'generated'
+      model: result.model || (generationMode === 'pc' ? 'Your PC' : 'Stable Horde'),
+      source: generationMode === 'pc' ? 'local-pc' : 'cloud'
     };
     await saveRecord(record);
     latestPreviewId = record.id;
@@ -771,6 +920,11 @@ function initNavigation() {
 }
 
 function initEvents() {
+  $('[data-engine]').forEach(button => button.addEventListener('click', () => setGenerationMode(button.dataset.engine)));
+  $('#save-pc-token').addEventListener('click', savePcPairingToken);
+  $('#test-pc-connection').addEventListener('click', testPcConnection);
+  $('#settings-use-pc').addEventListener('click', () => setGenerationMode('pc'));
+  $('#settings-use-cloud').addEventListener('click', () => setGenerationMode('cloud'));
   $('#prompt-input').addEventListener('input', updatePromptCount);
   $('#clear-prompt').addEventListener('click', () => { $('#prompt-input').value = ''; updatePromptCount(); });
   $('#generate-button').addEventListener('click', handleGenerate);
@@ -838,6 +992,10 @@ async function initialize() {
     await requestPersistentStorage();
     await refreshLibraryViews();
     await refreshStorageInfo();
+    const savedPcToken = localStorage.getItem(PC_TOKEN_KEY);
+    if ($('#pc-pairing-token') && savedPcToken) $('#pc-pairing-token').value = savedPcToken;
+    await refreshPcEngineStatus();
+    updateEngineControls();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('./sw.js').catch(error => console.info('Offline app shell was not registered:', error));
     }

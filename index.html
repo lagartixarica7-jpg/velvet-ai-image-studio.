@@ -63,8 +63,9 @@
               <div class="prompt-bottom"><span id="prompt-count">0 / 4000</span><button class="text-button" id="clear-prompt">Clear prompt</button></div>
               <div class="prompt-tools">
                 <div class="tool-note"><span class="wand-icon">✧</span><span>Write a clear description with subject, setting, mood and style.</span></div>
-                <div class="prompt-actions"><button class="button button-ghost" id="surprise-prompt">Surprise me</button><button class="button button-primary" id="generate-button"><span>✧</span> Generate image</button></div>
+                <div class="prompt-actions"><button class="button button-ghost" id="surprise-prompt">Surprise me</button><button class="button button-primary" id="generate-button" disabled><span>Ⅱ</span> Generation paused</button></div>
               </div>
+              <div class="storage-footnote" role="status">Image generation is temporarily disabled. Your saved gallery, prompt history, imports and backups remain available.</div>
               <div class="generation-status hidden" id="generation-status" role="status" aria-live="polite"><span class="spinner"></span><div><strong id="generation-status-title">Preparing your image…</strong><small id="generation-status-text">Connecting to the free community generation network.</small></div><button class="text-button cancel-button" id="cancel-generation">Cancel</button></div>
             </div>
 
@@ -77,7 +78,7 @@
                   <button class="ratio-option" data-width="384" data-height="640"><span class="ratio-portrait"></span><small>Portrait</small></button>
                 </div>
               </div>
-              <div class="panel option-panel model-panel">
+              <div class="panel option-panel model-panel" hidden>
                 <div class="option-title">GENERATION ENGINE</div>
                 <div class="engine-toggle" role="group" aria-label="Generation engine">
                   <button class="engine-option selected" data-engine="cloud" type="button">☁ Free cloud</button>
@@ -86,13 +87,13 @@
                 <div class="engine-note" id="engine-note">Free community generation · queue times may vary.</div>
               </div>
             </div>
-            <div class="notice-line"><span>ⓘ</span> Free community generation can have a waiting queue. Generation requires an internet connection.</div>
+            <div class="notice-line"><span>ⓘ</span> Generation is paused. Your local library remains available.</div>
           </div>
 
           <aside class="preview-column">
             <div class="preview-card" id="preview-card">
               <div class="preview-head"><span>YOUR CANVAS</span><span class="preview-dot"></span></div>
-              <div class="preview-empty" id="preview-empty"><div class="empty-art"><span>✧</span><i></i><b></b></div><strong>Your next creation starts here</strong><p>Describe an idea and press Generate image.</p></div>
+              <div class="preview-empty" id="preview-empty"><div class="empty-art"><span>✧</span><i></i><b></b></div><strong>Your library is still available</strong><p>Image generation is temporarily paused.</p></div>
               <div class="preview-result hidden" id="preview-result"><img id="preview-image" alt="Your newly generated image"/><div class="preview-result-meta"><span><i></i> SAVED TO THIS DEVICE</span><button class="text-button" id="open-preview">View details ↗</button></div></div>
             </div>
             <div class="mini-privacy"><span>◈</span><div><strong>Private by design</strong><p>Your library isn't uploaded to a gallery server. The prompt is sent to the image provider only to generate your image.</p></div></div>
@@ -117,7 +118,7 @@
       <section class="view" id="view-settings">
         <div class="page-heading"><div><div class="eyebrow">YOUR DATA, YOUR CONTROL</div><h1>Settings & <em>backup.</em></h1><p>Manage local storage and take your library with you.</p></div></div>
         <div class="settings-grid">
-          <div class="panel settings-panel pc-engine-settings">
+          <div class="panel settings-panel pc-engine-settings" hidden>
             <div class="settings-icon">▣</div><h2>Connect your PC engine</h2>
             <p>Use your PC's local ComfyUI installation to generate images. Open this Velvet page on your phone using the LAN address printed by the PC bridge. Your phone keeps the gallery; your PC only processes the request temporarily.</p>
             <div class="pc-status-row"><span class="status-indicator" id="pc-status-indicator"></span><strong id="pc-engine-status">Checking for the PC engine…</strong></div>

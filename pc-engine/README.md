@@ -15,7 +15,7 @@ This folder contains the local bridge that lets a phone use the PC's ComfyUI ins
 - The bridge receives the prompt in RAM, submits it to ComfyUI, receives the generated image bytes and sends those bytes back to the phone.
 - The bridge does not write prompts or generated image files to its own data directory and does not log request paths or bodies.
 - The bridge requests deletion of the ComfyUI history item and deletes the PreviewImage temp file after retrieving it, when the ComfyUI temp directory is configured.
-- The PC itself is not given a Velvet gallery UI when opened through localhost; it shows an engine status notice.
+- Requests originating from the PC's own loopback or LAN addresses receive only an engine-status notice, not the Velvet prompt/gallery interface. The app interface is served to a different device on the LAN, such as your phone.
 
 **Privacy limits:** the PC must process the prompt and image in memory, so they necessarily exist temporarily in RAM/VRAM. Python, Windows, drivers, crash dumps, paging/hibernation, security software or a ComfyUI build may retain incidental traces outside this bridge's control. This is not a forensic no-trace guarantee. The bridge does not log prompt contents. ComfyUI's own internal behavior can vary by version and configuration. Use a trusted home Wi-Fi network, do not share the pairing code, do not expose the bridge port to the public internet, and do not set up router port forwarding.
 

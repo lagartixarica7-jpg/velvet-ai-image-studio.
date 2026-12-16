@@ -257,6 +257,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_POST(self):
+        if self.path == "/api/test":
+            authorization = self.headers.get("Authorization", "")
+            supplied = authorization.removeprefix("Bearer ").strip()
+            if not secrets.compare_digest(supplied, PAIRING_TOKEN):
+                self.send_json(401, {"ok": False, "error": "Pairing code was not accepted."})
+            elif not comfy_status():
+                self.send_json(503, {"ok": False, "error": "Pairing is valid, but ComfyUI is not responding on this PC."})
+            else:
+                self.send_json(200, {"ok": True, "engine": "ComfyUI", "message": "Phone is paired and the local image engine is online."})
+            return
+
         if self.path != "/api/generate":
             self.send_json(404, {"error": "Unknown endpoint."})
             return

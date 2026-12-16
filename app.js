@@ -1,5 +1,6 @@
 'use strict';
 
+const GENERATION_PAUSED = true;
 const DB_NAME = 'velvet-local-library';
 const DB_VERSION = 1;
 const STORE_NAME = 'images';
@@ -414,6 +415,10 @@ async function generateWithPc(prompt, aspect, signal) {
 }
 
 async function handleGenerate() {
+  if (GENERATION_PAUSED) {
+    showToast('Image generation is temporarily paused. Your local library remains available.');
+    return;
+  }
   const prompt = $('#prompt-input').value;
   if (!prompt.trim()) {
     showToast('Write a prompt before generating an image.', 'error');
@@ -992,13 +997,16 @@ async function initialize() {
     await requestPersistentStorage();
     await refreshLibraryViews();
     await refreshStorageInfo();
-    const savedPcToken = localStorage.getItem(PC_TOKEN_KEY);
-    if ($('#pc-pairing-token') && savedPcToken) $('#pc-pairing-token').value = savedPcToken;
-    await refreshPcEngineStatus();
-    updateEngineControls();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('./sw.js').catch(error => console.info('Offline app shell was not registered:', error));
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
     }
+    if ('caches' in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(cacheNames.filter(name => name.startsWith('velvet-studio-')).map(name => caches.delete(name)));
+    }
+    $('#generate-button').disabled = true;
+    $('#generate-button').innerHTML = '<span>Ⅱ</span> Generation paused';
     const initialView = window.location.hash.replace('#', '');
     if (['create', 'gallery', 'prompts', 'settings'].includes(initialView)) showView(initialView);
   } catch (error) {

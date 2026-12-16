@@ -82,6 +82,9 @@ def local_addresses():
     return sorted(addresses)
 
 
+LOCAL_IPS = set(local_addresses())
+
+
 def choose_checkpoint():
     data = http_json(COMFY_URL + "/object_info/CheckpointLoaderSimple", timeout=15)
     node = data.get("CheckpointLoaderSimple", {})
@@ -225,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
 
-        if self.path in ("/", "/index.html") and self.client_address[0] in ("127.0.0.1", "::1"):
+        if self.path in ("/", "/index.html") and (self.client_address[0] in ("127.0.0.1", "::1") or self.client_address[0] in LOCAL_IPS):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -283,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
         if not secrets.compare_digest(supplied, PAIRING_TOKEN):
             self.send_json(401, {"error": "Pair this phone with the code shown in the PC engine terminal."})
             return
-        if self.client_address[0] in ("127.0.0.1", "::1"):
+        if self.client_address[0] in ("127.0.0.1", "::1") or self.client_address[0] in LOCAL_IPS:
             self.send_json(403, {"error": "Generation requests must come from your phone on the local network."})
             return
         try:

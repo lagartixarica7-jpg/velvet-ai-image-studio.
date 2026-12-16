@@ -997,6 +997,8 @@ async function initialize() {
     await requestPersistentStorage();
     await refreshLibraryViews();
     await refreshStorageInfo();
+    localStorage.removeItem(PC_TOKEN_KEY);
+    localStorage.removeItem(GENERATION_MODE_KEY);
     if ('serviceWorker' in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
       await Promise.all(registrations.map(registration => registration.unregister()));

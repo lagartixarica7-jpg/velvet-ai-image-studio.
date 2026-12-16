@@ -175,7 +175,7 @@ def generate_image(prompt_text: str, width: int, height: int) -> bytes:
                 request = urllib.request.Request(COMFY_URL + "/view?" + query, headers={"Accept": "image/png"})
                 with urllib.request.urlopen(request, timeout=60) as response:
                     image_bytes = response.read()
-                if not image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                if not image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
                     raise RuntimeError("The local image engine returned an invalid image.")
                 if not remove_comfy_temp_image(image_info):
                     raise RuntimeError("ComfyUI's temporary preview could not be removed.")

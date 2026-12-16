@@ -1,0 +1,10 @@
+{
+  "name": "Velvet AI Image Studio",
+  "short_name": "Velvet Studio",
+  "description": "A personal AI image studio with a private local image library.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#130f19",
+  "theme_color": "#17101f",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

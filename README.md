@@ -51,3 +51,14 @@ The image and its prompt are stored in one record, so deletion removes them toge
 ## Provider integration
 
 The generation adapter is in `app.js` (`generateWithStableHorde`). It uses the Stable Horde v2 async generation endpoint and the anonymous key `0000000000`, with `nsfw: false` and `censor_nsfw: true`. The generation network is independent of local library storage. If its endpoint, CORS policy, anonymous access or response shape changes, the adapter may need to be updated. The rest of the local library does not depend on that provider.
+
+
+## Private PC generation mode (phone-first)
+
+Velvet also includes a local PC bridge in `pc-engine/`. It lets the phone browser use a ComfyUI model running on the PC without using a paid API. The phone opens the app from the PC's LAN address, enters the one-time pairing code shown in the PC terminal, and selects **My PC** as the generation engine.
+
+In PC mode, the phone saves the image and exact prompt in its own IndexedDB library. The bridge uses ComfyUI's `PreviewImage` node, returns the PNG bytes directly to the phone, asks ComfyUI to delete the prompt-history item, and removes the temporary preview file before returning success. The bridge does not maintain a server-side gallery or prompt history and does not log request paths or bodies.
+
+**Setup guide:** [pc-engine/README.md](pc-engine/README.md). On Windows, use `pc-engine/start-velvet-engine.bat`.
+
+This mode is designed for the same trusted home Wi-Fi network only. It is not an internet-facing service. Do not create router port-forwarding rules or share the pairing code. The prompt and image exist temporarily in PC RAM/VRAM during processing; this cannot be treated as a forensic no-trace guarantee. ComfyUI and the operating system have their own runtime behavior. The phone's browser storage is separate from the PC's browser storage.
